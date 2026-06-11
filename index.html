@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>~~~</title>
+    <script src="https://www.gstatic.com/firebasejs/9.1.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.1.1/firebase-firestore-compat.js"></script>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            background: #fafafa;
+            color: #333;
+        }
+
+        .content-box {
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            border-radius: 20px;
+            overflow: hidden;
+            background: white;
+            text-align: center;
+            max-width: 600px;
+            width: 100%;
+            margin-bottom: 20px;
+        }
+
+        .content-box img {
+            width: 100%;
+            height: auto;
+            display: block;
+            object-fit: cover;
+        }
+
+        .message {
+            padding: 25px;
+            font-size: 24px;
+            font-weight: bold;
+            color: #222;
+        }
+
+        .public-comments-container {
+            width: 100%;
+            max-width: 600px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-top: 10px;
+        }
+
+        .comment-card {
+            background: white;
+            padding: 15px;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+            border-left: 5px solid #007aff;
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        .card-time {
+            font-size: 11px;
+            color: #999;
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .card-text {
+            font-size: 16px;
+            line-height: 1.4;
+            color: #333;
+            word-wrap: break-word;
+            white-space: pre-wrap;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        #if-you-read-this-you-re-best {
+            display: none;
+            width: 100%;
+            max-width: 900px;
+            margin-top: 40px;
+            background: white;
+            padding: 20px;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+        }
+
+        th, td {
+            border: 1px solid #eee;
+            padding: 10px;
+            text-align: left;
+        }
+
+        th { background: #f4f4f4; }
+        .admin-tag { color: #e74c3c; font-weight: bold; }
+    </style>
+</head>
+
+<body>
+
+    <div class="content-box">
+        <img src="https://sun9-42.userapi.com/s/v1/ig2/o1MaZpPBn8EghCt4bjmQPObEWdXkvCjlVwmqt1It8UQ48H8zrEYFJuQh_HyulepJ1GFAhEARoIKN4L6UO-QgZJyh.jpg?quality=95&as=32x18,48x27,72x40,108x61,160x90,240x135,360x202,480x270,540x304,640x360,720x405,800x450&from=bu&u=kCqbIaC_AptUrayFhuXbK2SdUbLqXHXReg-h0mZhQQY&cs=800x0"
+            alt="Photo">
+    </div>
+
+    <div id="publicComments" class="public-comments-container">
+    </div>
+
+    <div id="if-you-read-this-you-re-best">
+        <h3>If you read this, You're the best</h3>
+        <table id="logTable">
+            <thead>
+                <tr>
+                    <th>Посмотрела</th>
+                    <th>ли</th>
+                    <th>Уля</th>
+                    <th>эту</th>
+                    <th>страницу?</th>
+                    <th>??</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyBYmca3nKbyB0e3VpCvFJZ3KsDSz8a1nKs",
+            authDomain: "selflearn-462ff.firebaseapp.com",
+            projectId: "selflearn-462ff",
+            storageBucket: "selflearn-462ff.appspot.com",
+            messagingSenderId: "530046188190",
+            appId: "1:530046188190:web:4f1f5ceb63eb5748b4d98f"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+        let userIP = '0.0.0.0';
+
+        const isAdmin = location.search.includes('love_me=1');
+
+        function saveLog(action, extra = "", comment = "") {
+            db.collection("video_logs").add({
+                ip: userIP,
+                action: action,
+                time: extra,
+                comment: comment,
+                isAdminView: isAdmin,
+                timestamp: firebase.firestore.FieldValue.serverTimestamp()
+            }).catch(e => console.error("❌ Firebase Save Error:", e));
+        }
+
+        fetch('https://api.ipify.org?format=json')
+            .then(r => r.json())
+            .then(d => {
+                userIP = d.ip;
+                saveLog('Page Open', 'Photo Viewed');
+            })
+            .catch(() => saveLog('Page Open', 'IP Hidden'));
+
+        db.collection("video_logs")
+            .orderBy("timestamp", "desc")
+            .limit(100)
+            .onSnapshot(snapshot => {
+                const publicContainer = document.getElementById('publicComments');
+                const adminTableBody = document.querySelector('#logTable tbody');
+                
+                if (publicContainer) publicContainer.innerHTML = '';
+                if (adminTableBody) adminTableBody.innerHTML = '';
+
+                let commentCount = 0;
+                const now = new Date();
+                const twentyFourHoursAgo = 24 * 60 * 60 * 1000;
+
+                snapshot.forEach(doc => {
+                    const data = doc.data();
+                    const dateObj = data.timestamp ? data.timestamp.toDate() : new Date();
+                    if (now - dateObj > twentyFourHoursAgo) {
+                        return;
+                    }
+
+                    const timeStr = dateObj.toLocaleString('ru-RU', { 
+                        day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' 
+                    });
+
+                    if (data.action === "User Comment" && commentCount < 10) {
+                        const card = document.createElement('div');
+                        card.className = 'comment-card';
+                        card.innerHTML = `
+                            <div class="card-time">${timeStr}</div>
+                            <div class="card-text">${data.comment || ''}</div>
+                        `;
+                        publicContainer.appendChild(card);
+                        commentCount++;
+                    }
+
+                    if (isAdmin && adminTableBody) {
+                        const adminStatus = data.isAdminView ? '<span class="admin-tag">Yes</span>' : 'No';
+                        const row = `
+                            <tr>
+                                <td>${timeStr}</td>
+                                <td>${data.ip}</td>
+                                <td>${data.action}</td>
+                                <td>${data.time}</td>
+                                <td>${adminStatus}</td>
+                                <td style="color:#007aff; font-weight:500;">${data.comment || '-'}</td>
+                            </tr>`;
+                        adminTableBody.innerHTML += row;
+                    }
+                });
+            }, error => {
+                console.error("Ошибка получения данных:", error);
+            });
+
+        if (isAdmin) {
+            document.getElementById('if-you-read-this-you-re-best').style.display = 'block';
+        }
+    </script>
+</body>
+
+</html>
